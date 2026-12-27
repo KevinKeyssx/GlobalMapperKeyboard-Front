@@ -1,0 +1,16 @@
+{
+  "name": "Global Mapper Keyboard",
+  "short_name": "Global Mapper",
+  "description": "Editor visual en caliente para teclados ZMK, QMK, VIA y Vial. Live USB keymap editor for split ergonomic keyboards.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07080b",
+  "theme_color": "#07080b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

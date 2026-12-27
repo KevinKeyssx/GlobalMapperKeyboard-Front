@@ -3,7 +3,76 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Global Mapper Keyboard</title>
+    <title>Global Mapper Keyboard — Live Keymap Editor for ZMK, QMK, VIA &amp; Vial</title>
+    <meta
+      name="description"
+      content="Global Mapper Keyboard: editor visual de teclados en caliente por USB desde el navegador. Soporta ZMK Studio (Corne, Charybdis, Sweep), macros, capas y PDF. Hoja de ruta: QMK, VIA y Vial."
+    />
+    <meta
+      name="keywords"
+      content="global mapper keyboard, zmk keymap editor, zmk studio, qmk, via, vial, live keyboard remapper, mapeador de teclados en caliente, editor de keymaps online, split keyboard, corne, charybdis, sweep, keymap pdf, web serial keyboard"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="author" content="Global Mapper Keyboard" />
+    <meta name="theme-color" content="#07080b" />
+    <link rel="canonical" href="https://globalmapperkeyboard.vercel.app/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Global Mapper Keyboard" />
+    <meta property="og:url" content="https://globalmapperkeyboard.vercel.app/" />
+    <meta property="og:title" content="Global Mapper Keyboard — Live Keymap Editor for ZMK, QMK, VIA &amp; Vial" />
+    <meta
+      property="og:description"
+      content="Visual live USB keyboard remapper right in your browser. Edita teclas y capas en caliente, prueba atajos, crea macros y exporta todas tus capas a PDF."
+    />
+    <meta property="og:image" content="https://globalmapperkeyboard.vercel.app/og-image.svg" />
+    <meta property="og:image:alt" content="Global Mapper Keyboard — Live USB Keymap Editor" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:locale:alternate" content="en_US" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://globalmapperkeyboard.vercel.app/" />
+    <meta name="twitter:title" content="Global Mapper Keyboard — Live Keymap Editor for ZMK, QMK, VIA &amp; Vial" />
+    <meta
+      name="twitter:description"
+      content="Editor visual en caliente para teclados split y ergonómicos (ZMK Studio, con hoja de ruta QMK, VIA y Vial). Live USB remapping, macros &amp; PDF export."
+    />
+    <meta name="twitter:image" content="https://globalmapperkeyboard.vercel.app/og-image.svg" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Global Mapper Keyboard",
+        "alternateName": "Global Keyboard Mapper",
+        "url": "https://globalmapperkeyboard.vercel.app/",
+        "description": "Editor visual en caliente desde el navegador para mapear teclados ergonómicos y divididos (ZMK Studio, con hoja de ruta QMK, VIA y Vial). Live USB keymap editor with macros, layer activator highlights, and PDF export.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web (Chrome, Edge)",
+        "inLanguage": [ "es", "en" ],
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Live USB keymap editing via ZMK Studio (Web Serial API)",
+          "Lossless .keymap import and export",
+          "Split keyboard layouts (Corne 42, Corne 36, Charybdis Mini 42, Charybdis Mini 36, Sweep 34)",
+          "Visual macro builder and physical keyboard recorder",
+          "All-layers overview with automatic layer activator highlights",
+          "High-resolution PDF export (one layer per landscape page)",
+          "Multi-firmware roadmap: QMK, VIA and Vial"
+        ]
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -14,6 +83,27 @@
   </head>
   <body class="bg-[#07080b] text-zinc-100 antialiased selection:bg-sky-500/30 selection:text-sky-100">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width: 720px; margin: 48px auto; padding: 24px; font-family: system-ui, sans-serif; color: #e4e4e7;">
+        <h1>Global Mapper Keyboard — Live Keymap Editor</h1>
+        <p>
+          Editor visual en caliente desde el navegador para teclados mecánicos y ergonómicos divididos (split).
+          Compatible actualmente con ZMK y ZMK Studio vía USB (Web Serial API), y con hoja de ruta para QMK, VIA y Vial.
+        </p>
+        <p>
+          Free browser-based live USB keyboard remapper for ZMK Studio, Corne, Charybdis and Sweep layouts.
+          Import and export .keymap files, build macros, highlight layer activators, and export crisp PDF layer sheets.
+        </p>
+        <ul>
+          <li>Edición en caliente por USB (ZMK Studio)</li>
+          <li>Importación y exportación lossless de archivos .keymap</li>
+          <li>Layouts Corne 42, Corne 36, Charybdis Mini 42, Charybdis Mini 36 y Sweep 34</li>
+          <li>Constructor visual y grabador de macros</li>
+          <li>Exportación a PDF de alta resolución (1 capa por página)</li>
+        </ul>
+        <p>Activa JavaScript en Google Chrome o Microsoft Edge para usar el editor interactivo.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
