@@ -1,0 +1,71 @@
+#include <behaviors.dtsi>
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/bt.h>
+#include <dt-bindings/zmk/pointing.h>
+
+#define BASE 0
+#define SYM  1
+#define NAV  2
+
+/ {
+	behaviors {
+		hm: homerow_mods {
+			compatible = "zmk,behavior-hold-tap";
+			#binding-cells = <2>;
+			tapping-term-ms = <200>;
+			flavor = "tap-preferred";
+			bindings = <&kp>, <&kp>;
+		};
+	};
+
+	macros {
+		sample_macro: sample_macro {
+			compatible = "zmk,behavior-macro";
+			#binding-cells = <0>;
+			bindings = <&kp A &kp B>;
+		};
+	};
+
+	combos {
+		compatible = "zmk,combos";
+		combo_esc {
+			timeout-ms = <50>;
+			key-positions = <0 1>;
+			bindings = <&kp ESC>;
+		};
+	};
+
+	keymap {
+		compatible = "zmk,keymap";
+
+		base_layer {
+			label = "0: Base";
+			bindings = <
+				&kp Q        &kp W        &kp E         &kp R         &kp T         &kp Y   &kp U        &kp I         &kp O        &kp P
+				&hm LGUI A   &hm LALT S   &mt LCTRL D   &mt LSHFT F   &kp G         &kp H   &mt RSHFT J  &mt RCTRL K   &mt LALT L   &kp SEMI
+				&kp Z        &kp X        &kp C         &kp V         &kp B         &kp N   &kp M        &kp COMMA     &kp DOT      &kp FSLH
+				&lt NAV ESC  &lt SYM SPACE &sample_macro                            &kp RET &kp BSPC     &to SYM
+			>;
+		};
+
+		sym_layer {
+			label = "1: Símbolos";
+			bindings = <
+				&kp EXCL    &kp AT      &kp HASH    &kp DLLR    &kp PRCNT   &kp CARET   &kp AMPS    &kp STAR    &kp LPAR    &kp RPAR
+				&kp N1      &kp N2      &kp N3      &kp N4      &kp N5      &kp N6      &kp N7      &kp N8      &kp N9      &kp N0
+				&kp LC(C)   &kp LC(V)   &kp RA(E)   &mkp LCLK   &msc SCRL_UP &msc SCRL_DOWN &mkp RCLK &bt BT_SEL 0 &bt BT_CLR &bootloader
+				&trans      &trans      &trans                              &to BASE    &none       &sys_reset
+			>;
+		};
+
+		nav_layer {
+			label = "2: Navegación";
+			bindings = <
+				&none   &none   &none   &none   &none       &kp HOME  &kp PG_DN &kp PG_UP &kp END   &kp INS
+				&none   &none   &none   &none   &none       &kp LEFT  &kp DOWN  &kp UP    &kp RIGHT &kp DEL
+				&none   &none   &none   &none   &none       &kp C_VOL_DN &kp C_VOL_UP &kp C_MUTE &kp C_PP &none
+				&trans  &trans  &trans                      &trans    &trans    &trans
+			>;
+		};
+	};
+};
