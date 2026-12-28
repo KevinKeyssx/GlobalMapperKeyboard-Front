@@ -517,9 +517,31 @@ export class ZmkStudioSession {
 		}
 
 		const label: string = details?.displayName ?? `behavior_${ b.behaviorId }`;
+		const cleanName: string = label.replace( /\s+/g, '_' ).toLowerCase();
+		let raw: string = `&${ cleanName }`;
+
+		if ( details && details.metadata.length > 0 ) {
+			const hasParam1: boolean = details.metadata.some(
+				( m ): boolean => m.param1.some( ( p ): boolean => !p.nil ),
+			);
+			const hasParam2: boolean = details.metadata.some(
+				( m ): boolean => m.param2.some( ( p ): boolean => !p.nil ),
+			);
+
+			if ( hasParam1 && hasParam2 ) {
+				raw = `&${ cleanName } ${ b.param1 } ${ b.param2 }`;
+			} else if ( hasParam1 ) {
+				raw = `&${ cleanName } ${ b.param1 }`;
+			}
+		} else if ( b.param1 !== 0 || b.param2 !== 0 ) {
+			raw = b.param2 !== 0
+				? `&${ cleanName } ${ b.param1 } ${ b.param2 }`
+				: `&${ cleanName } ${ b.param1 }`;
+		}
+
 		return {
 			type	: 'raw',
-			raw		: `&${ label.replace( /\s+/g, '_' ).toLowerCase() } ${ b.param1 } ${ b.param2 }`,
+			raw		: raw,
 		};
 	}
 
@@ -592,11 +614,17 @@ export class ZmkStudioSession {
 
 			case 'raw': {
 				const clean: string = binding.raw.trim();
-				const tokenName: string = ( clean.split( /\s+/ )[ 0 ] ?? '' ).replace( /^&/, '' ).toLowerCase();
+				const parts: string[] = clean.split( /\s+/ );
+				const tokenName: string = ( parts[ 0 ] ?? '' ).replace( /^&/, '' ).toLowerCase();
+				const p1: number = parts[ 1 ] !== undefined && /^\d+$/.test( parts[ 1 ] ) ? Number( parts[ 1 ] ) : 0;
+				const p2: number = parts[ 2 ] !== undefined && /^\d+$/.test( parts[ 2 ] ) ? Number( parts[ 2 ] ) : 0;
 
 				for ( const [ id, details ] of this.behaviorById.entries() ) {
-					if ( details.displayName.trim().toLowerCase() === tokenName ) {
-						return { behaviorId: id, param1: 0, param2: 0 };
+					const displayLower: string = details.displayName.trim().toLowerCase();
+					const normalizedDisplay: string = displayLower.replace( /\s+/g, '_' );
+
+					if ( displayLower === tokenName || normalizedDisplay === tokenName ) {
+						return { behaviorId: id, param1: p1, param2: p2 };
 					}
 				}
 

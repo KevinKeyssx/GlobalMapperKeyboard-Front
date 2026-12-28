@@ -141,6 +141,9 @@ const KEY_TO_HID: Record<string, HidEntry> = {
 	RALT	: { page: PAGE_KEYBOARD, id: 0xe6 },
 	RGUI	: { page: PAGE_KEYBOARD, id: 0xe7 },
 	// Consumer page (0x0C)
+	C_POWER		: { page: PAGE_CONSUMER, id: 0x0030 },
+	C_RESET		: { page: PAGE_CONSUMER, id: 0x0031 },
+	C_SLEEP		: { page: PAGE_CONSUMER, id: 0x0032 },
 	C_BRI_UP	: { page: PAGE_CONSUMER, id: 0x6f },
 	C_BRI_DN	: { page: PAGE_CONSUMER, id: 0x70 },
 	C_NEXT		: { page: PAGE_CONSUMER, id: 0xb5 },
@@ -150,6 +153,8 @@ const KEY_TO_HID: Record<string, HidEntry> = {
 	C_MUTE		: { page: PAGE_CONSUMER, id: 0xe2 },
 	C_VOL_UP	: { page: PAGE_CONSUMER, id: 0xe9 },
 	C_VOL_DN	: { page: PAGE_CONSUMER, id: 0xea },
+	C_AL_CALC	: { page: PAGE_CONSUMER, id: 0x0192 },
+	C_AL_LOCK	: { page: PAGE_CONSUMER, id: 0x019e },
 	C_AC_SEARCH	: { page: PAGE_CONSUMER, id: 0x0221 },
 	C_AC_BACK	: { page: PAGE_CONSUMER, id: 0x0224 },
 	C_AC_FORWARD: { page: PAGE_CONSUMER, id: 0x0225 },

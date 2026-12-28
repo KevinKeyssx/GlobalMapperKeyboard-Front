@@ -177,6 +177,11 @@ export const KEYCODE_CATALOG: KeycodeDef[] = [
 	{ code: 'C_AC_SEARCH', labelUS: 'Search', category: 'media' },
 	{ code: 'C_AC_BACK', labelUS: 'Back', category: 'media' },
 	{ code: 'C_AC_FORWARD', labelUS: 'Fwd', category: 'media' },
+	{ code: 'C_POWER', labelUS: 'Power', category: 'system' },
+	{ code: 'C_RESET', labelUS: 'Reboot', category: 'system' },
+	{ code: 'C_SLEEP', labelUS: 'Sleep', category: 'system' },
+	{ code: 'C_AL_CALC', labelUS: 'Calc', category: 'system' },
+	{ code: 'C_AL_LOCK', labelUS: 'Lock', category: 'system' },
 ];
 
 const KEYCODE_MAP: Map<string, KeycodeDef> = new Map(
@@ -226,7 +231,10 @@ const KEYCODE_ALIASES: Record<string, string> = {
 	C_VOLUME_DOWN: 'C_VOL_DN',
 	C_BRIGHTNESS_INC: 'C_BRI_UP',
 	C_BRIGHTNESS_DEC: 'C_BRI_DN',
-	NON_US_BSLH	: 'NUBS',
+	C_PWR			: 'C_POWER',
+	K_PWR			: 'C_POWER',
+	K_SLEEP			: 'C_SLEEP',
+	NON_US_BSLH		: 'NUBS',
 	LA_NONE		: 'NONE',
 };
 
@@ -292,6 +300,11 @@ const MEDIA_DISPLAY_MAP: Record<string, MediaDisplayMeta> = {
 	C_AC_SEARCH		: { label: 'Search', icon: 'search' },
 	C_AC_BACK		: { label: 'Back', icon: 'back' },
 	C_AC_FORWARD	: { label: 'Fwd', icon: 'forward' },
+	C_POWER			: { label: 'Apagar', icon: 'power' },
+	C_RESET			: { label: 'Reiniciar', icon: 'reboot' },
+	C_SLEEP			: { label: 'Suspender', icon: 'sleep' },
+	C_AL_CALC		: { label: 'Calc.', icon: 'calculator' },
+	C_AL_LOCK		: { label: 'Bloquear', icon: 'lock' },
 };
 
 interface ShortcutMeta {
@@ -324,6 +337,15 @@ const KNOWN_SHORTCUTS: Record<string, ShortcutMeta> = {
 	'LC+V'			: { primary: 'Pegar', badge: 'Ctrl+V', icon: 'paste' },
 	'LC+Z'			: { primary: 'Deshac.', badge: 'Ctrl+Z', icon: 'undo' },
 	'LC+Y'			: { primary: 'Rehac.', badge: 'Ctrl+Y', icon: 'redo' },
+	'LG+X'			: { primary: 'Menú PC', badge: 'Win+X', icon: 'power-menu' },
+	'LG+TAB'		: { primary: 'V. Tareas', badge: 'Win+Tab', icon: 'task-view' },
+	'LC+LG+LEFT'	: { primary: 'Escr. ←', badge: 'C+W+←', icon: 'desk-left' },
+	'LC+LG+RIGHT'	: { primary: 'Escr. →', badge: 'C+W+→', icon: 'desk-right' },
+	'LC+W'			: { primary: 'C. Pest.', badge: 'Ctrl+W', icon: 'tab-close' },
+	'LC+X'			: { primary: 'Cortar', badge: 'Ctrl+X', icon: 'cut' },
+	'LC+A'			: { primary: 'Selec. T.', badge: 'Ctrl+A', icon: 'select-all' },
+	'LC+S'			: { primary: 'Guardar', badge: 'Ctrl+S', icon: 'save' },
+	'LC+F'			: { primary: 'Buscar', badge: 'Ctrl+F', icon: 'search' },
 };
 
 function buildShortcutSignature( modifiers: ModifierCode[], code: string ): string {

@@ -17,7 +17,7 @@ import { studioSession } from '../core/zmk/studioClient';
 import { detectLayoutByKeyCount, getLayoutById } from '../layouts';
 import { createDefaultPreset } from '../layouts/presets';
 
-export type ActionTabId = 'standard' | 'layers' | 'mouse' | 'media' | 'macros' | 'custom';
+export type ActionTabId = 'standard' | 'layers' | 'mouse' | 'media' | 'system' | 'macros' | 'custom';
 export type StudioStatus = 'disconnected' | 'connecting' | 'locked' | 'connected';
 export type CanvasViewMode = 'single' | 'grid';
 
@@ -284,10 +284,12 @@ function advanceSelection(): void {
 	setSelectedKeyIndex( ( prev: number ): number => ( prev + 1 ) % total );
 }
 
-function assignBinding( binding: KeyBinding, shouldAdvance: boolean = true ): void {
-	const layerIdx: number = selectedLayerIndex();
-	const keyIdx: number = selectedKeyIndex();
-
+function assignBindingAt(
+	layerIdx: number,
+	keyIdx: number,
+	binding: KeyBinding,
+	shouldAdvance: boolean = false,
+): void {
 	if ( studioStatus() === 'connected' ) {
 		void ( async (): Promise<void> => {
 			try {
@@ -310,6 +312,10 @@ function assignBinding( binding: KeyBinding, shouldAdvance: boolean = true ): vo
 
 					if ( !layer ) {
 						return;
+					}
+
+					while ( layer.bindings.length <= keyIdx ) {
+						layer.bindings.push({ type: 'none' });
 					}
 
 					layer.bindings[ keyIdx ] = binding;
@@ -347,33 +353,138 @@ function assignBinding( binding: KeyBinding, shouldAdvance: boolean = true ): vo
 	}
 }
 
-function assignKeycodeFromVirtualKeyboard( code: string ): void {
+function assignBinding( binding: KeyBinding, shouldAdvance: boolean = true ): void {
+	assignBindingAt( selectedLayerIndex(), selectedKeyIndex(), binding, shouldAdvance );
+}
+
+function swapKeys(
+	fromLayerIdx: number,
+	fromKeyIdx: number,
+	toLayerIdx: number,
+	toKeyIdx: number,
+): void {
+	if ( fromLayerIdx === toLayerIdx && fromKeyIdx === toKeyIdx ) {
+		return;
+	}
+
+	const proj: KeymapProject = project();
+	const fromLayer: Layer | undefined = proj.layers[ fromLayerIdx ];
+	const toLayer: Layer | undefined = proj.layers[ toLayerIdx ];
+
+	if ( !fromLayer || !toLayer ) {
+		return;
+	}
+
+	const fromBinding: KeyBinding = fromLayer.bindings[ fromKeyIdx ] ?? { type: 'none' };
+	const toBinding: KeyBinding = toLayer.bindings[ toKeyIdx ] ?? { type: 'none' };
+	const crossLayer: boolean = fromLayerIdx !== toLayerIdx;
+
+	const applySwapLocal = (): void => {
+		commitProjectChange( ( draft: KeymapProject ): void => {
+			const draftFrom: Layer | undefined = draft.layers[ fromLayerIdx ];
+			const draftTo: Layer | undefined = draft.layers[ toLayerIdx ];
+
+			if ( !draftFrom || !draftTo ) {
+				return;
+			}
+
+			while ( draftFrom.bindings.length <= fromKeyIdx ) {
+				draftFrom.bindings.push({ type: 'none' });
+			}
+
+			while ( draftTo.bindings.length <= toKeyIdx ) {
+				draftTo.bindings.push({ type: 'none' });
+			}
+
+			draftFrom.bindings[ fromKeyIdx ] = toBinding;
+			draftTo.bindings[ toKeyIdx ] = fromBinding;
+		});
+
+		setSelectedLayerIndex( toLayerIdx );
+		setSelectedKeyIndex( toKeyIdx );
+	};
+
+	if ( studioStatus() === 'connected' ) {
+		void ( async (): Promise<void> => {
+			try {
+				const res1 = await studioSession.setKeyBinding( fromLayerIdx, fromKeyIdx, toBinding );
+
+				if ( !res1.ok ) {
+					if ( res1.locked ) {
+						setStudioStatus( 'locked' );
+					}
+
+					setStudioError( res1.error ?? 'Error al intercambiar teclas en vivo.' );
+					showToast( res1.error ?? 'No se pudo completar el enroque' );
+					return;
+				}
+
+				const res2 = await studioSession.setKeyBinding( toLayerIdx, toKeyIdx, fromBinding );
+
+				if ( !res2.ok ) {
+					if ( res2.locked ) {
+						setStudioStatus( 'locked' );
+					}
+
+					setStudioError( res2.error ?? 'Error al intercambiar la segunda tecla.' );
+					showToast( res2.error ?? 'No se pudo completar el enroque' );
+					return;
+				}
+
+				setStudioError( null );
+				setStudioUnsavedChanges( true );
+				applySwapLocal();
+				showToast(
+					crossLayer
+						? `Enroque en vivo: C${ fromLayerIdx } #${ fromKeyIdx } ↔ C${ toLayerIdx } #${ toKeyIdx }`
+						: `Enroque en vivo: #${ fromKeyIdx } ↔ #${ toKeyIdx }`,
+				);
+			} catch ( err ) {
+				const message: string = err instanceof Error ? err.message : 'Error al intercambiar teclas.';
+				setStudioError( message );
+				showToast( message );
+			}
+		} )();
+		return;
+	}
+
+	applySwapLocal();
+	showToast(
+		crossLayer
+			? `Enroque: C${ fromLayerIdx } #${ fromKeyIdx } ↔ C${ toLayerIdx } #${ toKeyIdx }`
+			: `Enroque: #${ fromKeyIdx } ↔ #${ toKeyIdx }`,
+	);
+}
+
+function buildVirtualKeyBinding( code: string ): KeyBinding {
 	const mode: AssignMode = assignMode();
 	const mods: ModifierCode[] = activeModifiers();
 
 	if ( mode === 'kp' ) {
-		assignBinding({
+		return {
 			type		: 'kp',
 			code		: code,
 			modifiers	: [ ...mods ],
-		});
-		return;
+		};
 	}
 
 	if ( mode === 'mt' ) {
-		assignBinding({
+		return {
 			type	: 'mt',
 			hold	: mtHoldMod(),
 			tap		: code,
-		});
-		return;
+		};
 	}
 
-	assignBinding({
+	return {
 		type		: 'lt',
 		layerIndex	: ltHoldLayer(),
 		tap			: code,
-	});
+	};
+}
+
+function assignKeycodeFromVirtualKeyboard( code: string ): void {
+	assignBinding( buildVirtualKeyBinding( code ) );
 }
 
 async function syncFromStudio(): Promise<void> {
@@ -787,6 +898,9 @@ export const keymapStore = {
 	undo,
 	redo,
 	assignBinding,
+	assignBindingAt,
+	swapKeys,
+	buildVirtualKeyBinding,
 	assignKeycodeFromVirtualKeyboard,
 	setLayoutId,
 	toggleMirrored,

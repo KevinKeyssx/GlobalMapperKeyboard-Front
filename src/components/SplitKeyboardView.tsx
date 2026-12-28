@@ -251,6 +251,8 @@ export default function SplitKeyboardView( props: SplitKeyboardViewProps ): JSX.
 							<KeyCap
 								physicalKey={ key }
 								binding={ getBindingForKey( key.index ) }
+								layerIndex={ props.layerIndex }
+								interactive={ props.interactive ?? true }
 								activator={ layerActivators().get( key.index ) }
 								layerColor={ props.layer.color }
 								isSelected={

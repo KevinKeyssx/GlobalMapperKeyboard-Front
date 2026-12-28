@@ -9,13 +9,16 @@ import {
 	Ban,
 	Bluetooth,
 	BluetoothOff,
+	Calculator,
 	Camera,
+	CheckSquare,
 	ChevronDown,
 	ChevronLeft,
 	ChevronRight,
 	ChevronUp,
 	CircleDot,
 	Clipboard,
+	Columns2,
 	Copy,
 	Cpu,
 	FolderOpen,
@@ -25,6 +28,7 @@ import {
 	Maximize2,
 	Minimize2,
 	Monitor,
+	Moon,
 	MousePointer2,
 	MousePointerClick,
 	MoveDown,
@@ -32,11 +36,16 @@ import {
 	MoveRight,
 	MoveUp,
 	Play,
+	Power,
 	Redo2,
+	RefreshCw,
 	Repeat,
 	RotateCcw,
+	Save,
+	Scissors,
 	Search,
 	Settings,
+	ShieldAlert,
 	SkipBack,
 	SkipForward,
 	Smile,
@@ -50,6 +59,7 @@ import {
 	VolumeX,
 	Wrench,
 	X,
+	XCircle,
 	Zap,
 } from 'lucide-solid';
 import type { ActionIconId } from '../core/zmk/types';
@@ -181,5 +191,29 @@ export default function ActionIcon( props: ActionIconProps ): JSX.Element {
 			return <Undo2 class={ cls() } />;
 		case 'redo':
 			return <Redo2 class={ cls() } />;
+		case 'power':
+			return <Power class={ cls() } />;
+		case 'sleep':
+			return <Moon class={ cls() } />;
+		case 'reboot':
+			return <RefreshCw class={ cls() } />;
+		case 'calculator':
+			return <Calculator class={ cls() } />;
+		case 'cut':
+			return <Scissors class={ cls() } />;
+		case 'save':
+			return <Save class={ cls() } />;
+		case 'select-all':
+			return <CheckSquare class={ cls() } />;
+		case 'power-menu':
+			return <ShieldAlert class={ cls() } />;
+		case 'task-view':
+			return <Columns2 class={ cls() } />;
+		case 'desk-left':
+			return <ChevronLeft class={ cls() } />;
+		case 'desk-right':
+			return <ChevronRight class={ cls() } />;
+		case 'tab-close':
+			return <XCircle class={ cls() } />;
 	}
 }

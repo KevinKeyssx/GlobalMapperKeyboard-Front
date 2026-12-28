@@ -1,6 +1,7 @@
 import { For, Show, createEffect, createSignal } from 'solid-js';
 import type { JSX } from 'solid-js';
 import { keymapStore } from '../../store/keymapStore';
+import { dragStore } from '../../store/dragStore';
 import { serializeBinding } from '../../core/zmk/generator';
 import ActionIcon from '../ActionIcon';
 import type { CustomBehaviorDef } from '../../core/zmk/types';
@@ -47,10 +48,15 @@ export default function CustomTab(): JSX.Element {
 							{ ( def: CustomBehaviorDef ): JSX.Element => (
 								<button
 									type="button"
-									onClick={ (): void => {
-										setRawInput( def.kind === 'macro' ? def.rawLabel : `${ def.rawLabel } LGUI A` );
+									draggable={ true }
+									onDragStart={ ( e: DragEvent ): void => {
+										dragStore.startBindingDrag( e, { type: 'raw', raw: def.rawLabel });
 									} }
-									class="px-3 py-2 rounded-xl border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-100 text-xs transition cursor-pointer flex items-center gap-2 text-left"
+									onDragEnd={ (): void => dragStore.endDrag() }
+									onClick={ (): void => {
+										setRawInput( def.rawLabel );
+									} }
+									class="px-3 py-2 rounded-xl border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-100 text-xs transition cursor-grab active:cursor-grabbing flex items-center gap-2 text-left"
 								>
 									<span class="p-1 rounded-lg bg-emerald-500/20 text-emerald-300 shrink-0">
 										<ActionIcon id="custom" class="w-3 h-3" />

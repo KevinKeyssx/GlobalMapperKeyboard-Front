@@ -1,6 +1,7 @@
 import { For } from 'solid-js';
 import type { JSX } from 'solid-js';
 import { keymapStore } from '../../store/keymapStore';
+import { dragStore } from '../../store/dragStore';
 import ActionIcon from '../ActionIcon';
 import type { ActionIconId, Layer } from '../../core/zmk/types';
 
@@ -66,13 +67,21 @@ export default function LayersTab(): JSX.Element {
 								{ ( layer: Layer, idx ): JSX.Element => (
 									<button
 										type="button"
+										draggable={ true }
+										onDragStart={ ( e: DragEvent ): void => {
+											dragStore.startBindingDrag( e, {
+												type		: group.type,
+												layerIndex	: idx(),
+											});
+										} }
+										onDragEnd={ (): void => dragStore.endDrag() }
 										onClick={ (): void => {
 											keymapStore.assignBinding({
 												type		: group.type,
 												layerIndex	: idx(),
 											});
 										} }
-										class={ `flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium transition cursor-pointer ${ group.badgeClass }` }
+										class={ `flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-medium transition cursor-grab active:cursor-grabbing ${ group.badgeClass }` }
 									>
 										<span class="flex items-center gap-2 truncate">
 											<span

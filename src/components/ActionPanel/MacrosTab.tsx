@@ -12,6 +12,7 @@ import {
 	X,
 } from 'lucide-solid';
 import { keymapStore } from '../../store/keymapStore';
+import { dragStore } from '../../store/dragStore';
 import {
 	createEmptyMacro,
 	createExampleGamingMacro,
@@ -250,11 +251,19 @@ export default function MacrosTab(): JSX.Element {
 								return (
 									<button
 										type="button"
+										draggable={ true }
+										onDragStart={ ( e: DragEvent ): void => {
+											dragStore.startBindingDrag( e, {
+												type	: 'raw',
+												raw		: `&${ sanitizeMacroName( m.name ) }`,
+											});
+										} }
+										onDragEnd={ (): void => dragStore.endDrag() }
 										onClick={ (): void => {
 											setRecording( false );
 											setSelectedId( m.id );
 										} }
-										class={ `w-full px-3 py-2 rounded-xl border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+										class={ `w-full px-3 py-2 rounded-xl border text-left transition cursor-grab active:cursor-grabbing flex items-center justify-between gap-2 ${
 											isSelected()
 												? 'bg-sky-500/15 border-sky-400/45 text-sky-100'
 												: 'bg-white/[0.03] border-white/[0.07] text-zinc-300 hover:bg-white/[0.06]'
@@ -284,9 +293,14 @@ export default function MacrosTab(): JSX.Element {
 								{ ( b: CustomBehaviorDef ): JSX.Element => (
 									<button
 										type="button"
+										draggable={ true }
+										onDragStart={ ( e: DragEvent ): void => {
+											dragStore.startBindingDrag( e, { type: 'raw', raw: `&${ b.name }` });
+										} }
+										onDragEnd={ (): void => dragStore.endDrag() }
 										onClick={ (): void => keymapStore.assignMacroToSelectedKey( b.name ) }
-										title="Asignar esta macro compilada a la tecla seleccionada"
-										class="px-2 py-1 rounded-lg border border-emerald-400/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-200 text-[10.5px] font-mono transition cursor-pointer"
+										title="Asignar o arrastrar esta macro compilada a una tecla"
+										class="px-2 py-1 rounded-lg border border-emerald-400/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-200 text-[10.5px] font-mono transition cursor-grab active:cursor-grabbing"
 									>
 										&{ b.name }
 									</button>

@@ -3,6 +3,7 @@ import type { JSX } from 'solid-js';
 import { Maximize2 } from 'lucide-solid';
 import SplitKeyboardView from './SplitKeyboardView';
 import { keymapStore } from '../store/keymapStore';
+import { dragStore } from '../store/dragStore';
 import { serializeBinding } from '../core/zmk/generator';
 import { browserCodeToZmkKeycode, formatBindingDisplay } from '../core/zmk/keycodes';
 import type { BindingDisplay, KeyBinding, Layer, PhysicalKey } from '../core/zmk/types';
@@ -139,17 +140,23 @@ export default function KeyboardCanvas(): JSX.Element {
 				<div class="flex items-center gap-1.5">
 					<button
 						type="button"
+						draggable={ true }
+						onDragStart={ ( e: DragEvent ): void => dragStore.startBindingDrag( e, { type: 'trans' }) }
+						onDragEnd={ (): void => dragStore.endDrag() }
 						onClick={ (): void => keymapStore.assignBinding({ type: 'trans' }, false ) }
-						title="Marcar tecla como transparente (&trans)"
-						class="px-2.5 py-0.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 text-[11px] font-medium transition cursor-pointer"
+						title="Marcar o arrastrar como transparente (&trans)"
+						class="px-2.5 py-0.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 text-[11px] font-medium transition cursor-grab active:cursor-grabbing"
 					>
 						▽ Trans
 					</button>
 					<button
 						type="button"
+						draggable={ true }
+						onDragStart={ ( e: DragEvent ): void => dragStore.startBindingDrag( e, { type: 'none' }) }
+						onDragEnd={ (): void => dragStore.endDrag() }
 						onClick={ (): void => keymapStore.assignBinding({ type: 'none' }, false ) }
-						title="Bloquear tecla (&none)"
-						class="px-2.5 py-0.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[11px] font-medium transition cursor-pointer"
+						title="Bloquear o arrastrar tecla (&none)"
+						class="px-2.5 py-0.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-[11px] font-medium transition cursor-grab active:cursor-grabbing"
 					>
 						✕ Bloq
 					</button>

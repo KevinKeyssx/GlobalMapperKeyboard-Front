@@ -1,20 +1,23 @@
-import { Show } from 'solid-js';
+import { Show, createSignal } from 'solid-js';
 import type { JSX } from 'solid-js';
 import type { BindingDisplay, KeyBinding, PhysicalKey } from '../core/zmk/types';
 import { formatBindingDisplay } from '../core/zmk/keycodes';
 import type { LayerActivatorInfo } from '../core/zmk/layerActivators';
 import { keymapStore } from '../store/keymapStore';
+import { dragStore } from '../store/dragStore';
 import ActionIcon from './ActionIcon';
 
 interface KeyCapProps {
-	physicalKey	: PhysicalKey;
-	binding		: KeyBinding;
-	activator?	: LayerActivatorInfo;
-	layerColor?	: string;
-	isSelected	: boolean;
-	isPressed?	: boolean;
-	unitSize	: number;
-	onSelect	: () => void;
+	physicalKey		: PhysicalKey;
+	binding			: KeyBinding;
+	layerIndex		: number;
+	interactive?	: boolean;
+	activator?		: LayerActivatorInfo;
+	layerColor?		: string;
+	isSelected		: boolean;
+	isPressed?		: boolean;
+	unitSize		: number;
+	onSelect		: () => void;
 }
 
 const CATEGORY_STYLES: Record<BindingDisplay[ 'category' ], string> = {
@@ -86,7 +89,34 @@ export default function KeyCap( props: KeyCapProps ): JSX.Element {
 
 	const isMini = (): boolean => props.unitSize < 46;
 
+	const [ isDragOver, setIsDragOver ] = createSignal<boolean>( false );
+	const isInteractive = (): boolean => props.interactive ?? true;
+	const isBeingDragged = (): boolean => {
+		const d = dragStore.activeDrag();
+		return Boolean(
+			d &&
+			d.kind === 'swap' &&
+			d.layerIndex === props.layerIndex &&
+			d.keyIndex === props.physicalKey.index,
+		);
+	};
+	const dragOverKind = (): 'swap' | 'binding' | null => {
+		if ( !isDragOver() ) {
+			return null;
+		}
+
+		return dragStore.activeDrag()?.kind ?? 'binding';
+	};
+
 	const buildBoxShadow = (): string | undefined => {
+		if ( dragOverKind() === 'swap' ) {
+			return '0 0 0 2px rgba(245,158,11,0.95), 0 0 24px 2px rgba(245,158,11,0.55), inset 0 1px 10px rgba(245,158,11,0.22), 0 3px 0 rgba(4,5,8,0.95)';
+		}
+
+		if ( dragOverKind() === 'binding' ) {
+			return '0 0 0 2px rgba(56,189,248,0.95), 0 0 24px 2px rgba(56,189,248,0.55), inset 0 1px 10px rgba(56,189,248,0.22), 0 3px 0 rgba(4,5,8,0.95)';
+		}
+
 		if ( props.isPressed ) {
 			return '0 0 0 2px rgba(52,211,153,0.9), 0 0 26px 2px rgba(52,211,153,0.55), inset 0 1px 12px rgba(52,211,153,0.28), 0 1px 0 rgba(4,5,8,0.95)';
 		}
@@ -114,7 +144,65 @@ export default function KeyCap( props: KeyCapProps ): JSX.Element {
 	return (
 		<button
 			type="button"
+			draggable={ isInteractive() }
 			onClick={ props.onSelect }
+			onDragStart={ ( e: DragEvent ): void => {
+				if ( isInteractive() ) {
+					dragStore.startKeySwapDrag( e, props.layerIndex, props.physicalKey.index );
+				}
+			} }
+			onDragEnd={ (): void => {
+				setIsDragOver( false );
+				dragStore.endDrag();
+			} }
+			onDragOver={ ( e: DragEvent ): void => {
+				if ( !isInteractive() ) {
+					return;
+				}
+
+				e.preventDefault();
+
+				if ( e.dataTransfer ) {
+					e.dataTransfer.dropEffect = dragStore.activeDrag()?.kind === 'swap' ? 'move' : 'copy';
+				}
+
+				setIsDragOver( true );
+			} }
+			onDragLeave={ (): void => {
+				setIsDragOver( false );
+			} }
+			onDrop={ ( e: DragEvent ): void => {
+				if ( !isInteractive() ) {
+					return;
+				}
+
+				e.preventDefault();
+				setIsDragOver( false );
+				const payload = dragStore.readDragPayload( e );
+				dragStore.endDrag();
+
+				if ( !payload ) {
+					return;
+				}
+
+				if ( payload.kind === 'swap' ) {
+					keymapStore.swapKeys(
+						payload.layerIndex,
+						payload.keyIndex,
+						props.layerIndex,
+						props.physicalKey.index,
+					);
+				} else {
+					keymapStore.setSelectedLayerIndex( props.layerIndex );
+					keymapStore.setSelectedKeyIndex( props.physicalKey.index );
+					keymapStore.assignBindingAt(
+						props.layerIndex,
+						props.physicalKey.index,
+						payload.binding,
+						false,
+					);
+				}
+			} }
 			style={{
 				left			: `${ leftPx() }px`,
 				top				: `${ topPx() }px`,
@@ -124,20 +212,34 @@ export default function KeyCap( props: KeyCapProps ): JSX.Element {
 				background		: isEmptyActivator()
 					? `linear-gradient(180deg, ${ accentColor() }44 0%, ${ accentColor() }1c 100%)`
 					: undefined,
-				'border-color'	: props.isPressed
-					? '#34d399'
-					: props.isSelected
-						? accentColor()
-						: props.activator
-							? `${ accentColor() }cc`
-							: undefined,
+				'border-color'	: dragOverKind() === 'swap'
+					? '#f59e0b'
+					: dragOverKind() === 'binding'
+						? '#38bdf8'
+						: props.isPressed
+							? '#34d399'
+							: props.isSelected
+								? accentColor()
+								: props.activator
+									? `${ accentColor() }cc`
+									: undefined,
 				'box-shadow'	: buildBoxShadow(),
 			}}
 			class={ `keycap-3d absolute border flex flex-col items-center justify-center ${
 				isMini() ? 'p-0.5 rounded-md' : 'p-1'
-			} select-none cursor-pointer overflow-hidden ${
+			} select-none ${ isInteractive() ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer' } overflow-hidden ${
 				isEmptyActivator() ? 'text-zinc-50 border-solid' : CATEGORY_STYLES[ display().category ]
-			} ${ props.isPressed ? 'z-30 brightness-125' : props.isSelected ? 'z-20 scale-[1.05]' : 'z-10' }` }
+			} ${
+				isBeingDragged()
+					? 'opacity-40 scale-95 z-10'
+					: dragOverKind()
+						? 'z-30 scale-[1.08]'
+						: props.isPressed
+							? 'z-30 brightness-125'
+							: props.isSelected
+								? 'z-20 scale-[1.05]'
+								: 'z-10'
+			}` }
 			title={ keyTitle() }
 		>
 			<Show when={ isEmptyActivator() || ( display().category !== 'trans' && display().category !== 'none' ) }>

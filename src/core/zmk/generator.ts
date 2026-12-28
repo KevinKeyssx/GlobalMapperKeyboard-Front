@@ -106,6 +106,17 @@ function formatLayerRows( bindings: KeyBinding[], rowSizes: number[] ): string[]
 	);
 }
 
+export function generateLayerBindingsCode( layer: Layer, layout: PhysicalLayout ): string {
+	const formattedRows: string[] = formatLayerRows( layer.bindings, layout.rowSizes );
+	const indentedRows: string = formattedRows.map( ( line: string ): string => `\t${ line }` ).join( '\n' );
+
+	return [
+		`bindings = <`,
+		indentedRows,
+		`>;`,
+	].join( '\n' );
+}
+
 export function generateKeymap( project: KeymapProject, layoutOverride?: PhysicalLayout ): string {
 	const layout: PhysicalLayout = layoutOverride ?? getLayoutById( project.layoutId );
 	const layerBlocks: string[] = project.layers.map( ( layer: Layer, index: number ): string => {

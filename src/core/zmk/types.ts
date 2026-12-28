@@ -266,7 +266,19 @@ export type ActionIconId =
 	| 'copy'
 	| 'paste'
 	| 'undo'
-	| 'redo';
+	| 'redo'
+	| 'power'
+	| 'sleep'
+	| 'reboot'
+	| 'calculator'
+	| 'cut'
+	| 'save'
+	| 'select-all'
+	| 'power-menu'
+	| 'task-view'
+	| 'desk-left'
+	| 'desk-right'
+	| 'tab-close';
 
 export interface BindingDisplay {
 	primary		: string;

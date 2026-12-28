@@ -6,6 +6,7 @@ import {
 	ChevronRight,
 	Keyboard,
 	Layers,
+	Monitor,
 	MousePointer2,
 	Volume2,
 	Wand2,
@@ -18,6 +19,7 @@ import VirtualKeyboard from './VirtualKeyboard';
 import LayersTab from './LayersTab';
 import MouseTab from './MouseTab';
 import MediaSystemTab from './MediaSystemTab';
+import SystemTab from './SystemTab';
 import MacrosTab from './MacrosTab';
 import CustomTab from './CustomTab';
 import Select from '../Select';
@@ -38,7 +40,8 @@ const TABS: TabDef[] = [
 	{ id: 'standard', label: 'Teclado Standard', icon: (): JSX.Element => <Keyboard class="w-3.5 h-3.5" /> },
 	{ id: 'layers', label: 'Capas', icon: (): JSX.Element => <Layers class="w-3.5 h-3.5" /> },
 	{ id: 'mouse', label: 'Mouse y Trackball', icon: (): JSX.Element => <MousePointer2 class="w-3.5 h-3.5" /> },
-	{ id: 'media', label: 'Media y Sistema', icon: (): JSX.Element => <Volume2 class="w-3.5 h-3.5" /> },
+	{ id: 'media', label: 'Media & Bluetooth', icon: (): JSX.Element => <Volume2 class="w-3.5 h-3.5" /> },
+	{ id: 'system', label: 'Sistema', icon: (): JSX.Element => <Monitor class="w-3.5 h-3.5" /> },
 	{ id: 'macros', label: 'Macros', icon: (): JSX.Element => <Wand2 class="w-3.5 h-3.5" /> },
 	{ id: 'custom', label: 'Custom', icon: (): JSX.Element => <Wrench class="w-3.5 h-3.5" /> },
 ];
@@ -335,6 +338,9 @@ export default function ActionPanel(): JSX.Element {
 					</Match>
 					<Match when={ keymapStore.activeTab() === 'media' }>
 						<MediaSystemTab />
+					</Match>
+					<Match when={ keymapStore.activeTab() === 'system' }>
+						<SystemTab />
 					</Match>
 					<Match when={ keymapStore.activeTab() === 'macros' }>
 						<MacrosTab />

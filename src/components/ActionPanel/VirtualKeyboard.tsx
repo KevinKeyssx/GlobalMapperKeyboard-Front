@@ -1,6 +1,7 @@
 import { For } from 'solid-js';
 import type { JSX } from 'solid-js';
 import { keymapStore } from '../../store/keymapStore';
+import { dragStore } from '../../store/dragStore';
 import { getKeycodeLabel } from '../../core/zmk/keycodes';
 
 interface VirtualKeyItem {
@@ -122,15 +123,22 @@ const NUMPAD_KEYS: VirtualKeyItem[] = [
 export default function VirtualKeyboard(): JSX.Element {
 	const locale = (): 'ES' | 'LATAM' | 'US' => keymapStore.project().keymapLocale;
 
+	const startVirtualDrag = ( e: DragEvent, code: string ): void => {
+		dragStore.startBindingDrag( e, keymapStore.buildVirtualKeyBinding( code ) );
+	};
+
 	const renderRow = ( items: VirtualKeyItem[] ): JSX.Element => (
 		<div class="flex items-center gap-1.5">
 			<For each={ items }>
 				{ ( item: VirtualKeyItem ): JSX.Element => (
 					<button
 						type="button"
+						draggable={ true }
+						onDragStart={ ( e: DragEvent ): void => startVirtualDrag( e, item.code ) }
+						onDragEnd={ (): void => dragStore.endDrag() }
 						onClick={ (): void => keymapStore.assignKeycodeFromVirtualKeyboard( item.code ) }
-						title={ `Asignar ${ item.code }` }
-						class={ `vkey-3d h-9 px-2 rounded-lg text-zinc-200 text-xs font-medium cursor-pointer flex items-center justify-center ${
+						title={ `Asignar o arrastrar ${ item.code }` }
+						class={ `vkey-3d h-9 px-2 rounded-lg text-zinc-200 text-xs font-medium cursor-grab active:cursor-grabbing flex items-center justify-center ${
 							item.flex ?? 'min-w-[40px]'
 						}` }
 					>
@@ -149,9 +157,12 @@ export default function VirtualKeyboard(): JSX.Element {
 					{ ( code: string ): JSX.Element => (
 						<button
 							type="button"
+							draggable={ true }
+							onDragStart={ ( e: DragEvent ): void => startVirtualDrag( e, code ) }
+							onDragEnd={ (): void => dragStore.endDrag() }
 							onClick={ (): void => keymapStore.assignKeycodeFromVirtualKeyboard( code ) }
-							title={ `Asignar ${ code }` }
-							class="vkey-3d h-7 min-w-[38px] px-2 rounded-md text-zinc-200 text-[11px] font-mono cursor-pointer"
+							title={ `Asignar o arrastrar ${ code }` }
+							class="vkey-3d h-7 min-w-[38px] px-2 rounded-md text-zinc-200 text-[11px] font-mono cursor-grab active:cursor-grabbing"
 						>
 							{ code }
 						</button>
@@ -162,9 +173,12 @@ export default function VirtualKeyboard(): JSX.Element {
 					{ ( code: string ): JSX.Element => (
 						<button
 							type="button"
+							draggable={ true }
+							onDragStart={ ( e: DragEvent ): void => startVirtualDrag( e, code ) }
+							onDragEnd={ (): void => dragStore.endDrag() }
 							onClick={ (): void => keymapStore.assignKeycodeFromVirtualKeyboard( code ) }
-							title={ `Asignar ${ code }` }
-							class="vkey-3d h-7 min-w-[38px] px-2 rounded-md text-zinc-400 text-[11px] font-mono cursor-pointer"
+							title={ `Asignar o arrastrar ${ code }` }
+							class="vkey-3d h-7 min-w-[38px] px-2 rounded-md text-zinc-400 text-[11px] font-mono cursor-grab active:cursor-grabbing"
 						>
 							{ code }
 						</button>
@@ -190,8 +204,11 @@ export default function VirtualKeyboard(): JSX.Element {
 							{ ( item: VirtualKeyItem ): JSX.Element => (
 								<button
 									type="button"
+									draggable={ true }
+									onDragStart={ ( e: DragEvent ): void => startVirtualDrag( e, item.code ) }
+									onDragEnd={ (): void => dragStore.endDrag() }
 									onClick={ (): void => keymapStore.assignKeycodeFromVirtualKeyboard( item.code ) }
-									class="vkey-3d h-8 px-2 rounded-lg text-zinc-200 text-[11px] font-medium cursor-pointer"
+									class="vkey-3d h-8 px-2 rounded-lg text-zinc-200 text-[11px] font-medium cursor-grab active:cursor-grabbing"
 								>
 									{ item.label }
 								</button>
@@ -202,30 +219,42 @@ export default function VirtualKeyboard(): JSX.Element {
 						<div />
 						<button
 							type="button"
+							draggable={ true }
+							onDragStart={ ( e: DragEvent ): void => startVirtualDrag( e, 'UP' ) }
+							onDragEnd={ (): void => dragStore.endDrag() }
 							onClick={ (): void => keymapStore.assignKeycodeFromVirtualKeyboard( 'UP' ) }
-							class="vkey-3d h-8 rounded-lg text-zinc-200 text-xs cursor-pointer"
+							class="vkey-3d h-8 rounded-lg text-zinc-200 text-xs cursor-grab active:cursor-grabbing"
 						>
 							↑
 						</button>
 						<div />
 						<button
 							type="button"
+							draggable={ true }
+							onDragStart={ ( e: DragEvent ): void => startVirtualDrag( e, 'LEFT' ) }
+							onDragEnd={ (): void => dragStore.endDrag() }
 							onClick={ (): void => keymapStore.assignKeycodeFromVirtualKeyboard( 'LEFT' ) }
-							class="vkey-3d h-8 rounded-lg text-zinc-200 text-xs cursor-pointer"
+							class="vkey-3d h-8 rounded-lg text-zinc-200 text-xs cursor-grab active:cursor-grabbing"
 						>
 							←
 						</button>
 						<button
 							type="button"
+							draggable={ true }
+							onDragStart={ ( e: DragEvent ): void => startVirtualDrag( e, 'DOWN' ) }
+							onDragEnd={ (): void => dragStore.endDrag() }
 							onClick={ (): void => keymapStore.assignKeycodeFromVirtualKeyboard( 'DOWN' ) }
-							class="vkey-3d h-8 rounded-lg text-zinc-200 text-xs cursor-pointer"
+							class="vkey-3d h-8 rounded-lg text-zinc-200 text-xs cursor-grab active:cursor-grabbing"
 						>
 							↓
 						</button>
 						<button
 							type="button"
+							draggable={ true }
+							onDragStart={ ( e: DragEvent ): void => startVirtualDrag( e, 'RIGHT' ) }
+							onDragEnd={ (): void => dragStore.endDrag() }
 							onClick={ (): void => keymapStore.assignKeycodeFromVirtualKeyboard( 'RIGHT' ) }
-							class="vkey-3d h-8 rounded-lg text-zinc-200 text-xs cursor-pointer"
+							class="vkey-3d h-8 rounded-lg text-zinc-200 text-xs cursor-grab active:cursor-grabbing"
 						>
 							→
 						</button>
@@ -240,8 +269,11 @@ export default function VirtualKeyboard(): JSX.Element {
 							{ ( item: VirtualKeyItem ): JSX.Element => (
 								<button
 									type="button"
+									draggable={ true }
+									onDragStart={ ( e: DragEvent ): void => startVirtualDrag( e, item.code ) }
+									onDragEnd={ (): void => dragStore.endDrag() }
 									onClick={ (): void => keymapStore.assignKeycodeFromVirtualKeyboard( item.code ) }
-									class="vkey-3d h-8 min-w-[38px] px-1.5 rounded-lg text-zinc-200 text-[11px] font-medium cursor-pointer"
+									class="vkey-3d h-8 min-w-[38px] px-1.5 rounded-lg text-zinc-200 text-[11px] font-medium cursor-grab active:cursor-grabbing"
 								>
 									{ item.label }
 								</button>

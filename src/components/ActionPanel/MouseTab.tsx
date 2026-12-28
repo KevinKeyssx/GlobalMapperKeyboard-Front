@@ -1,6 +1,7 @@
 import { For } from 'solid-js';
 import type { JSX } from 'solid-js';
 import { keymapStore } from '../../store/keymapStore';
+import { dragStore } from '../../store/dragStore';
 import ActionIcon from '../ActionIcon';
 import type { ActionIconId, MouseButtonCode, MoveDirection, ScrollDirection } from '../../core/zmk/types';
 
@@ -46,8 +47,11 @@ export default function MouseTab(): JSX.Element {
 						{ ( btn ): JSX.Element => (
 							<button
 								type="button"
+								draggable={ true }
+								onDragStart={ ( e: DragEvent ): void => dragStore.startBindingDrag( e, { type: 'mkp', button: btn.code }) }
+								onDragEnd={ (): void => dragStore.endDrag() }
 								onClick={ (): void => keymapStore.assignBinding({ type: 'mkp', button: btn.code }) }
-								class="flex items-center justify-between px-3 py-2 rounded-xl border border-orange-400/30 bg-orange-500/10 hover:bg-orange-500/20 text-orange-100 text-xs transition cursor-pointer"
+								class="flex items-center justify-between px-3 py-2 rounded-xl border border-orange-400/30 bg-orange-500/10 hover:bg-orange-500/20 text-orange-100 text-xs transition cursor-grab active:cursor-grabbing"
 							>
 								<span class="flex items-center gap-2 font-medium">
 									<span class="p-1 rounded-lg bg-orange-500/20 text-orange-300">
@@ -73,8 +77,11 @@ export default function MouseTab(): JSX.Element {
 						{ ( act ): JSX.Element => (
 							<button
 								type="button"
+								draggable={ true }
+								onDragStart={ ( e: DragEvent ): void => dragStore.startBindingDrag( e, { type: 'msc', direction: act.code }) }
+								onDragEnd={ (): void => dragStore.endDrag() }
 								onClick={ (): void => keymapStore.assignBinding({ type: 'msc', direction: act.code }) }
-								class="flex items-center justify-between px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-100 text-xs transition cursor-pointer"
+								class="flex items-center justify-between px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-100 text-xs transition cursor-grab active:cursor-grabbing"
 							>
 								<span class="flex items-center gap-2 font-medium">
 									<span class="p-1 rounded-lg bg-amber-500/20 text-amber-300">
@@ -100,8 +107,11 @@ export default function MouseTab(): JSX.Element {
 						{ ( act ): JSX.Element => (
 							<button
 								type="button"
+								draggable={ true }
+								onDragStart={ ( e: DragEvent ): void => dragStore.startBindingDrag( e, { type: 'mmv', direction: act.code }) }
+								onDragEnd={ (): void => dragStore.endDrag() }
 								onClick={ (): void => keymapStore.assignBinding({ type: 'mmv', direction: act.code }) }
-								class="flex items-center justify-between px-3 py-2 rounded-xl border border-cyan-400/25 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-100 text-xs transition cursor-pointer"
+								class="flex items-center justify-between px-3 py-2 rounded-xl border border-cyan-400/25 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-100 text-xs transition cursor-grab active:cursor-grabbing"
 							>
 								<span class="flex items-center gap-2 font-medium">
 									<span class="p-1 rounded-lg bg-cyan-500/20 text-cyan-300">
@@ -127,8 +137,11 @@ export default function MouseTab(): JSX.Element {
 						{ ( item ): JSX.Element => (
 							<button
 								type="button"
+								draggable={ true }
+								onDragStart={ ( e: DragEvent ): void => dragStore.startBindingDrag( e, { type: 'raw', raw: item.raw }) }
+								onDragEnd={ (): void => dragStore.endDrag() }
 								onClick={ (): void => keymapStore.assignBinding({ type: 'raw', raw: item.raw }) }
-								class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-violet-400/30 bg-violet-500/10 hover:bg-violet-500/20 text-left transition cursor-pointer"
+								class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-violet-400/30 bg-violet-500/10 hover:bg-violet-500/20 text-left transition cursor-grab active:cursor-grabbing"
 							>
 								<span class="p-1.5 rounded-lg bg-violet-500/20 text-violet-300 shrink-0">
 									<ActionIcon id={ item.icon } class="w-3.5 h-3.5" />
