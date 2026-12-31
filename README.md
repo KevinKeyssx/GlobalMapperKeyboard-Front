@@ -1,10 +1,10 @@
-# Global Mapper Keyboard
+# HotMap
 
 Editor visual **local-first** en el navegador para configurar, probar y documentar mapas de teclas en teclados mecánicos y ergonómicos divididos (*split*).
 
 ## ¿Para qué sirve?
 
-Global Mapper Keyboard te permite gestionar el keymap de tu teclado sin tener que editar código Devicetree a mano:
+HotMap te permite gestionar el keymap de tu teclado sin tener que editar código Devicetree a mano:
 
 - **Editar teclas en caliente por USB** usando el protocolo oficial de ZMK Studio.
 - **Importar y exportar archivos `.keymap`** de forma segura sin perder tus definiciones previas (*lossless*).

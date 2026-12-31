@@ -1,6 +1,5 @@
 import { For, Show, createMemo } from 'solid-js';
 import type { JSX } from 'solid-js';
-import { Keyboard } from 'lucide-solid';
 import SplitKeyboardView from './SplitKeyboardView';
 import { keymapStore } from '../store/keymapStore';
 import type { Layer, PhysicalKey, TrackballSpec } from '../core/zmk/types';
@@ -46,7 +45,7 @@ export default function PdfExportHost( props: PdfExportHostProps ): JSX.Element 
 
 	const deviceLabel = (): string => {
 		const device: string | null = keymapStore.studioDeviceName();
-		return device ? `Global Mapper Keyboard · ZMK · ${ device }` : 'Global Mapper Keyboard · ZMK';
+		return device ? `HotMap · ZMK · ${ device }` : 'HotMap · ZMK';
 	};
 
 	return (
@@ -116,8 +115,12 @@ export default function PdfExportHost( props: PdfExportHostProps ): JSX.Element 
 									Capa { idx() + 1 } / { layers().length }
 								</span>
 								<div class="flex items-center gap-1.5 pl-2 ml-1 border-l border-white/[0.1] text-zinc-400">
-									<Keyboard class="w-4 h-4 text-sky-300" />
-									<span class="text-xs font-semibold text-zinc-200">Global Mapper Keyboard</span>
+									<img
+										src="/logo/logo.avif"
+										alt="HotMap"
+										class="w-5 h-5 rounded-md object-contain"
+									/>
+									<span class="text-xs font-semibold text-zinc-200">HotMap</span>
 								</div>
 							</div>
 						</div>

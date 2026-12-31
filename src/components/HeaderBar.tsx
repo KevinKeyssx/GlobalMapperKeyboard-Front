@@ -7,7 +7,6 @@ import {
 	Code2,
 	FileDown,
 	FlipHorizontal2,
-	Keyboard,
 	Loader2,
 	Lock,
 	Redo2,
@@ -68,7 +67,7 @@ export default function HeaderBar(): JSX.Element {
 				.toLowerCase()
 				.replace( /[^a-z0-9]+/g, '-' )
 				.replace( /^-+|-+$/g, '' );
-			const fileName: string = `global-mapper-keyboard-${ slug || 'keymap' }.pdf`;
+			const fileName: string = `hotmap-${ slug || 'keymap' }.pdf`;
 
 			await exportLayersToPdf({
 				pageElements	: pageElements,
@@ -128,11 +127,13 @@ export default function HeaderBar(): JSX.Element {
 			{/* Branding + Layout */}
 			<div class="flex items-center gap-3 min-w-0">
 				<div class="flex items-center gap-2.5 shrink-0">
-					<div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400/25 via-sky-500/15 to-indigo-500/20 border border-sky-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] flex items-center justify-center text-sky-300">
-						<Keyboard class="w-4 h-4" />
-					</div>
+					<img
+						src="/logo/logo.avif"
+						alt="HotMap"
+						class="w-8 h-8 rounded-xl object-contain bg-white/[0.04] border border-white/[0.1] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+					/>
 					<div class="hidden sm:block leading-tight">
-						<div class="text-[13px] font-semibold tracking-tight text-zinc-100">Global Mapper Keyboard</div>
+						<div class="text-[13px] font-semibold tracking-tight text-zinc-100">HotMap</div>
 						<div class="text-[10px] font-mono text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
 							<Show when={ isLive() }>
 								<span
