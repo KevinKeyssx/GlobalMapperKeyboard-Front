@@ -13,7 +13,7 @@ import type {
 import { generateKeymap } from '../core/zmk/generator';
 import { validateDevicetreeSyntax, validateProject } from '../core/zmk/validator';
 import { LAYER_COLOR_PALETTE } from '../core/zmk/parser';
-import { studioSession } from '../core/zmk/studioClient';
+import { studioSession, type StudioTransportType } from '../core/zmk/studioClient';
 import { detectLayoutByKeyCount, getLayoutById } from '../layouts';
 import { createDefaultPreset } from '../layouts/presets';
 
@@ -130,8 +130,9 @@ const [ importModalOpen, setImportModalOpen ] = createSignal<boolean>( false );
 const [ viewMode, setViewMode ] = createSignal<CanvasViewMode>( 'single' );
 const [ toastMessage, setToastMessage ] = createSignal<string | null>( null );
 
-// Estado ZMK Studio (Live USB)
+// Estado ZMK Studio (Live USB / Bluetooth BLE)
 const [ studioStatus, setStudioStatus ] = createSignal<StudioStatus>( 'disconnected' );
+const [ studioTransport, setStudioTransport ] = createSignal<StudioTransportType | null>( null );
 const [ studioDeviceName, setStudioDeviceName ] = createSignal<string>( '' );
 const [ studioUnsavedChanges, setStudioUnsavedChanges ] = createSignal<boolean>( false );
 const [ studioError, setStudioError ] = createSignal<string | null>( null );
@@ -542,9 +543,10 @@ function setStudioVisualLayoutId( layoutId: string ): void {
 	}
 }
 
-async function connectStudioUsb(): Promise<void> {
+async function connectStudio( transport: StudioTransportType = 'usb' ): Promise<void> {
 	setStudioStatus( 'connecting' );
 	setStudioError( null );
+	const label: string = transport === 'ble' ? 'Bluetooth' : 'USB';
 
 	try {
 		const info = await studioSession.connect({
@@ -563,14 +565,16 @@ async function connectStudioUsb(): Promise<void> {
 			},
 			onDisconnected		: (): void => {
 				setStudioStatus( 'disconnected' );
+				setStudioTransport( null );
 				setStudioPhysicalLayout( null );
 				setStudioUnsavedChanges( false );
 				setStudioDeviceName( '' );
 				setProject( loadInitialProject() );
-				showToast( 'Teclado USB desconectado' );
+				showToast( `Teclado ${ label } desconectado` );
 			},
-		});
+		}, transport );
 
+		setStudioTransport( transport );
 		setStudioDeviceName( info.deviceName );
 
 		if ( info.locked ) {
@@ -581,21 +585,44 @@ async function connectStudioUsb(): Promise<void> {
 		}
 	} catch ( err ) {
 		setStudioStatus( 'disconnected' );
-		const message: string = err instanceof Error ? err.message : 'No se pudo conectar por USB.';
+		setStudioTransport( null );
+		const message: string = err instanceof Error ? err.message : `No se pudo conectar por ${ label }.`;
+		const lower: string = message.toLowerCase();
+		const isCancelled: boolean =
+			lower.includes( 'no port selected' ) ||
+			lower.includes( 'user cancel' ) ||
+			lower.includes( 'cancelled' ) ||
+			lower.includes( 'canceled' );
+
+		if ( isCancelled ) {
+			showToast( 'Conexión cancelada' );
+			return;
+		}
+
 		setStudioError( message );
 		showToast( message );
 	}
 }
 
+async function connectStudioUsb(): Promise<void> {
+	await connectStudio( 'usb' );
+}
+
+async function connectStudioBle(): Promise<void> {
+	await connectStudio( 'ble' );
+}
+
 async function disconnectStudioUsb(): Promise<void> {
+	const label: string = studioTransport() === 'ble' ? 'Bluetooth' : 'USB';
 	await studioSession.disconnect();
 	setStudioStatus( 'disconnected' );
+	setStudioTransport( null );
 	setStudioPhysicalLayout( null );
 	setStudioUnsavedChanges( false );
 	setStudioDeviceName( '' );
 	setStudioError( null );
 	setProject( loadInitialProject() );
-	showToast( 'Desconectado del teclado USB' );
+	showToast( `Desconectado del teclado ${ label }` );
 }
 
 async function saveStudioChanges(): Promise<void> {
@@ -878,13 +905,16 @@ export const keymapStore = {
 	toastMessage,
 	showToast,
 	studioStatus,
+	studioTransport,
 	studioDeviceName,
 	studioUnsavedChanges,
 	studioError,
 	studioVisualLayoutId,
 	setStudioVisualLayoutId,
 	setStudioError,
+	connectStudio,
 	connectStudioUsb,
+	connectStudioBle,
 	disconnectStudioUsb,
 	saveStudioChanges,
 	discardStudioChanges,

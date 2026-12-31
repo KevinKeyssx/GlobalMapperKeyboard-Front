@@ -7,6 +7,216 @@ import {
 } from '@zmkfirmware/zmk-studio-ts-client';
 import { ErrorConditions } from '@zmkfirmware/zmk-studio-ts-client/meta';
 import { connect as connectSerial } from '@zmkfirmware/zmk-studio-ts-client/transport/serial';
+
+export type StudioTransportType = 'usb' | 'ble';
+
+interface StudioBleTransport {
+	label			: string;
+	abortController	: AbortController;
+	readable		: ReadableStream<Uint8Array>;
+	writable		: WritableStream<Uint8Array>;
+}
+
+const ZMK_STUDIO_BLE_SERVICE_UUID: string = '00000000-0196-6107-c967-c5cfb1c2482a';
+const ZMK_STUDIO_BLE_CHRC_UUID: string = '00000001-0196-6107-c967-c5cfb1c2482a';
+
+interface WebBluetoothCharacteristic {
+	value?						: DataView;
+	stopNotifications			: () => Promise<WebBluetoothCharacteristic>;
+	startNotifications			: () => Promise<WebBluetoothCharacteristic>;
+	writeValueWithoutResponse	: ( value: BufferSource ) => Promise<void>;
+	writeValueWithResponse?		: ( value: BufferSource ) => Promise<void>;
+	addEventListener			: ( type: string, listener: EventListener ) => void;
+	removeEventListener			: ( type: string, listener: EventListener ) => void;
+}
+
+interface WebBluetoothService {
+	getCharacteristic	: ( uuid: string ) => Promise<WebBluetoothCharacteristic>;
+}
+
+interface WebBluetoothServer {
+	connected			: boolean;
+	connect				: () => Promise<WebBluetoothServer>;
+	disconnect			: () => void;
+	getPrimaryService	: ( uuid: string ) => Promise<WebBluetoothService>;
+}
+
+interface WebBluetoothDevice {
+	name?				: string;
+	gatt?				: WebBluetoothServer;
+	addEventListener	: ( type: string, listener: EventListener ) => void;
+	removeEventListener	: ( type: string, listener: EventListener ) => void;
+}
+
+interface WebBluetoothApi {
+	requestDevice	: ( options: {
+		acceptAllDevices	: boolean;
+		optionalServices	: string[];
+	} ) => Promise<WebBluetoothDevice>;
+}
+
+function withTimeout<T>( promise: Promise<T>, ms: number, message: string ): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+
+	const timeoutPromise: Promise<never> = new Promise<never>( ( _, reject ): void => {
+		timer = setTimeout( (): void => {
+			reject( new Error( message ) );
+		}, ms );
+	});
+
+	return Promise.race( [ promise, timeoutPromise ] ).finally( (): void => {
+		if ( timer !== undefined ) {
+			clearTimeout( timer );
+		}
+	});
+}
+
+async function connectZmkBle(): Promise<StudioBleTransport> {
+	const bluetooth: WebBluetoothApi | undefined = (
+		navigator as Navigator & { bluetooth?: WebBluetoothApi }
+	).bluetooth;
+
+	if ( !bluetooth ) {
+		throw new Error( 'Tu navegador no soporta Web Bluetooth. Usa Google Chrome o Microsoft Edge.' );
+	}
+
+	const dev: WebBluetoothDevice = await bluetooth.requestDevice({
+		acceptAllDevices	: true,
+		optionalServices	: [ ZMK_STUDIO_BLE_SERVICE_UUID ],
+	});
+
+	if ( !dev.gatt ) {
+		throw new Error( 'El dispositivo seleccionado no expone un servidor GATT Bluetooth.' );
+	}
+
+	const abortController: AbortController = new AbortController();
+	const label: string = dev.name || 'ZMK BLE';
+
+	if ( !dev.gatt.connected ) {
+		await withTimeout(
+			dev.gatt.connect(),
+			8000,
+			'Tiempo de espera agotado conectando por Bluetooth GATT. Asegúrate de que el teclado esté encendido y cerca.',
+		);
+	}
+
+	let svc: WebBluetoothService;
+
+	try {
+		svc = await withTimeout(
+			dev.gatt.getPrimaryService( ZMK_STUDIO_BLE_SERVICE_UUID ),
+			6000,
+			'No se pudo consultar el servicio ZMK Studio BLE (tiempo agotado).',
+		);
+	} catch ( err ) {
+		dev.gatt.disconnect();
+		const detail: string = err instanceof Error ? err.message : '';
+		throw new Error(
+			detail.includes( 'tiempo agotado' )
+				? detail
+				: 'El teclado no expone el servicio ZMK Studio BLE. Verifica que el firmware tenga CONFIG_ZMK_STUDIO=y y CONFIG_ZMK_STUDIO_TRANSPORT_BLE=y.',
+		);
+	}
+
+	const char: WebBluetoothCharacteristic = await withTimeout(
+		svc.getCharacteristic( ZMK_STUDIO_BLE_CHRC_UUID ),
+		5000,
+		'No se pudo leer la característica RPC de ZMK Studio BLE.',
+	);
+
+	let streamController: ReadableStreamDefaultController<Uint8Array> | null = null;
+	const readable: ReadableStream<Uint8Array> = new ReadableStream<Uint8Array>({
+		start( controller: ReadableStreamDefaultController<Uint8Array> ): void {
+			streamController = controller;
+		},
+	});
+
+	const onValueChanged: EventListener = ( ev: Event ): void => {
+		const target = ev.target as WebBluetoothCharacteristic | null;
+		const view: DataView | undefined = target?.value;
+
+		if ( !view || !streamController ) {
+			return;
+		}
+
+		const chunk: Uint8Array = new Uint8Array(
+			view.buffer.slice( view.byteOffset, view.byteOffset + view.byteLength ),
+		);
+		streamController.enqueue( chunk );
+	};
+
+	const onDisconnected: EventListener = (): void => {
+		char.removeEventListener( 'characteristicvaluechanged', onValueChanged );
+		dev.removeEventListener( 'gattserverdisconnected', onDisconnected );
+
+		if ( streamController ) {
+			try {
+				streamController.close();
+			} catch {
+				// Ya cerrado
+			}
+		}
+	};
+
+	char.addEventListener( 'characteristicvaluechanged', onValueChanged );
+	dev.addEventListener( 'gattserverdisconnected', onDisconnected );
+
+	try {
+		await withTimeout(
+			char.stopNotifications(),
+			2000,
+			'Timeout deteniendo notificaciones previas',
+		);
+	} catch {
+		// Ignorar si no estaba notificando previamente
+	}
+
+	try {
+		await withTimeout(
+			char.startNotifications(),
+			5000,
+			'No se pudieron activar las notificaciones Bluetooth de ZMK Studio.',
+		);
+	} catch ( err ) {
+		char.removeEventListener( 'characteristicvaluechanged', onValueChanged );
+		dev.removeEventListener( 'gattserverdisconnected', onDisconnected );
+		dev.gatt.disconnect();
+		throw err;
+	}
+
+	const writable: WritableStream<Uint8Array> = new WritableStream<Uint8Array>({
+		async write( chunk: Uint8Array ): Promise<void> {
+			const copy: ArrayBuffer = new ArrayBuffer( chunk.byteLength );
+			new Uint8Array( copy ).set( chunk );
+
+			try {
+				await char.writeValueWithoutResponse( copy );
+			} catch ( err ) {
+				if ( char.writeValueWithResponse ) {
+					await char.writeValueWithResponse( copy );
+				} else {
+					throw err;
+				}
+			}
+		},
+	});
+
+	const signal: AbortSignal = abortController.signal;
+	const onAbort = (): void => {
+		signal.removeEventListener( 'abort', onAbort );
+		char.removeEventListener( 'characteristicvaluechanged', onValueChanged );
+		dev.removeEventListener( 'gattserverdisconnected', onDisconnected );
+		dev.gatt?.disconnect();
+	};
+	signal.addEventListener( 'abort', onAbort );
+
+	return {
+		label			: label,
+		abortController	: abortController,
+		readable		: readable,
+		writable		: writable,
+	};
+}
 import { LockState } from '@zmkfirmware/zmk-studio-ts-client/core';
 import {
 	SaveChangesErrorCode,
@@ -63,6 +273,10 @@ const MOUSE_BTN_CODE_TO_PARAM: Record<MouseButtonCode, number> = {
 
 export function isWebSerialSupported(): boolean {
 	return typeof navigator !== 'undefined' && 'serial' in navigator;
+}
+
+export function isWebBluetoothSupported(): boolean {
+	return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
 }
 
 function classifyBehaviorName( displayName: string, details?: GetBehaviorDetailsResponse ): string {
@@ -252,44 +466,72 @@ export class ZmkStudioSession {
 	private layerIds: number[] = [];
 	private maxLayerNameLength: number = 0;
 	private deviceName: string = 'ZMK Keyboard';
+	private transportType: StudioTransportType = 'usb';
 
 	public getDeviceName(): string {
 		return this.deviceName;
+	}
+
+	public getTransportType(): StudioTransportType {
+		return this.transportType;
 	}
 
 	public getLayerIds(): number[] {
 		return [ ...this.layerIds ];
 	}
 
-	public async connect( callbacks: StudioSessionCallbacks ): Promise<{ deviceName: string; locked: boolean }> {
-		if ( !isWebSerialSupported() ) {
+	public async connect(
+		callbacks: StudioSessionCallbacks,
+		transportType: StudioTransportType = 'usb',
+	): Promise<{ deviceName: string; locked: boolean }> {
+		if ( transportType === 'ble' ) {
+			if ( !isWebBluetoothSupported() ) {
+				throw new Error( 'Tu navegador no soporta Web Bluetooth. Usa Google Chrome o Microsoft Edge en HTTPS o localhost.' );
+			}
+		} else if ( !isWebSerialSupported() ) {
 			throw new Error( 'Tu navegador no soporta Web Serial. Usa Google Chrome o Microsoft Edge.' );
 		}
 
 		await this.disconnect();
 
-		const transport = await connectSerial();
+		const transport = transportType === 'ble'
+			? await connectZmkBle()
+			: await connectSerial();
+		this.transportType = transportType;
 		this.abortController = transport.abortController;
 		this.conn = create_rpc_connection( transport, {
-			signal	: this.abortController.signal,
+			signal	: transport.abortController.signal,
 		});
 
 		this.startNotificationLoop( callbacks );
 
-		const infoResp = await call_rpc( this.conn, {
-			core	: { getDeviceInfo: true },
-		});
-		this.deviceName = infoResp.core?.getDeviceInfo?.name ?? 'ZMK Keyboard';
+		try {
+			const infoResp = await withTimeout(
+				call_rpc( this.conn, {
+					core	: { getDeviceInfo: true },
+				}),
+				8000,
+				'El teclado no respondió a la consulta inicial (timeout). Verifica que esté desbloqueado o reconecta.',
+			);
+			this.deviceName = infoResp.core?.getDeviceInfo?.name ?? 'ZMK Keyboard';
 
-		const lockResp = await call_rpc( this.conn, {
-			core	: { getLockState: true },
-		});
-		const locked: boolean = lockResp.core?.getLockState !== LockState.ZMK_STUDIO_CORE_LOCK_STATE_UNLOCKED;
+			const lockResp = await withTimeout(
+				call_rpc( this.conn, {
+					core	: { getLockState: true },
+				}),
+				8000,
+				'El teclado no respondió al consultar el estado de bloqueo (timeout).',
+			);
+			const locked: boolean = lockResp.core?.getLockState !== LockState.ZMK_STUDIO_CORE_LOCK_STATE_UNLOCKED;
 
-		return {
-			deviceName	: this.deviceName,
-			locked		: locked,
-		};
+			return {
+				deviceName	: this.deviceName,
+				locked		: locked,
+			};
+		} catch ( err ) {
+			await this.disconnect();
+			throw err;
+		}
 	}
 
 	private startNotificationLoop( callbacks: StudioSessionCallbacks ): void {
